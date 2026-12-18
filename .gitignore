@@ -1,0 +1,27 @@
+# LibreOffice / Excel lock files
+.~lock.*#
+~$*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Large Census downloads used by scripts/build_zip_geo.py (re-download from the URLs in that script)
+census/
+*.shp
+*.shx
+*.dbf
+*.prj
+*.cpg
+cb_2020_us_zcta520_500k.zip
+tab20_zcta520_county20_natl.txt
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

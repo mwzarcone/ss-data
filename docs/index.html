@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pennsylvania Social Security by county</title>
+<meta name="claude:search" content="An interactive data story and choropleth map of Pennsylvania's 67 counties showing how Social Security (OASDI) beneficiaries and monthly benefits changed from 2015 to 2025. A guided tour of chapters sets up the map; viewers can also tick benefit types, switch between counts, dollars, averages and COLA-adjusted dollars, and play a year-by-year animation. Includes ranked county bars, statewide trend and annual-change charts, a women-versus-men benefit strip and a sortable county table.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#e7e4df,#171513);--panel:light-dark(#ffffff,#211f1c);--ink:light-dark(#141210,#eeeae4);
+  --muted:light-dark(#5b5650,#a8a29a);--rule:light-dark(#d6d1c9,#3a3631);--accent:light-dark(#c8371e,#ef6248);
+  --pos:light-dark(#2370cd,#519ced);--neg:light-dark(#c8371e,#ef6248);
+  --c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--c4:light-dark(#f2a600,#d28e05)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,52px);line-height:1.05;margin:0 0 16px;max-width:21ch;font-weight:700;letter-spacing:-.01em}
+h2{font-size:clamp(22px,2.4vw,28px);line-height:1.15;margin:0 0 6px;font-weight:700}
+p{margin:0 0 12px}
+.dek{font-size:clamp(17px,1.6vw,19px);max-width:62ch;color:var(--ink)}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+a{color:inherit;text-underline-offset:3px}
+
+/* headline figures */
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:20px 32px;margin-top:28px;border-top:2px solid var(--ink);padding-top:18px}
+.fig b{display:block;font-size:clamp(30px,3.4vw,40px);line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums}
+.fig span{display:block;font-size:14px;color:var(--muted);margin-top:4px;max-width:28ch}
+.fig.hot b{color:var(--accent)}
+
+/* explorer */
+.explore{background:var(--panel)}
+.controls{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end;padding-bottom:18px;border-bottom:1px solid var(--rule);margin-bottom:22px}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+legend,.lab{font-size:14px;color:var(--muted);margin-bottom:6px;padding:0;width:100%}
+.ctl{display:flex;flex-direction:column}
+.chk,.seg{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--rule);border-radius:999px;cursor:pointer;font-size:15px;user-select:none;background:var(--panel)}
+.chk input,.seg input{accent-color:var(--ink);width:18px;height:18px;margin:0}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg:has(input:checked){background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.chk:has(input:checked){border-color:var(--ink)}
+.chk:has(input:focus-visible),.seg:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.seg{position:relative}
+select{font:inherit;font-size:16px;min-height:44px;padding:0 36px 0 14px;border:1px solid var(--rule);border-radius:999px;background:var(--panel);color:var(--ink);appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+select:focus-visible,button:focus-visible,input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hint{font-size:14px;color:var(--muted);margin:8px 0 0;max-width:60ch}
+.chk:has(input:disabled){opacity:.45;cursor:not-allowed}
+.sub{margin-top:6px}
+
+/* guided tour */
+.tour{margin-bottom:26px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.tabs button{flex:none;min-height:44px;padding:0 16px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font:inherit;font-size:15px;font-weight:500;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent);font-weight:700}
+.tabs button:hover{color:var(--ink)}
+.story{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:4px 24px;align-items:center;border-top:1px solid var(--rule);padding-top:14px}
+.story h3{font-size:clamp(20px,2.2vw,26px);line-height:1.15;margin:0;max-width:18ch}
+.story p{margin:0;max-width:70ch;font-size:17px}
+.story.off{opacity:.55}
+.story .nav{grid-column:1/-1;display:flex;gap:8px;margin-top:8px}
+.nav button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.nav button:disabled{opacity:.4;cursor:default}
+@media(max-width:700px){.story{grid-template-columns:minmax(0,1fr)}}
+
+/* annual bars and gender strip */
+.annual{grid-column:1/-1;margin-top:clamp(28px,4vw,48px)}
+.annual h3,.gender h3{font-size:18px;margin:0 0 4px}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:6px 0 4px}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:2px}
+.key i.net{height:3px;width:16px;background:var(--ink);border-radius:0}
+#bars{width:100%;height:300px;display:block;overflow:visible}
+#bars .zero{stroke:var(--ink)}
+#bars .gl{stroke:var(--rule)}
+.gender{background:var(--panel)}
+.gender .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:clamp(20px,4vw,56px);align-items:start}
+@media(max-width:900px){.gender .wrap{grid-template-columns:minmax(0,1fr)}}
+.gfigs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px;margin:18px 0 0;border-top:2px solid var(--ink);padding-top:14px}
+#strip{width:100%;display:block;overflow:visible}
+#strip circle.d{cursor:pointer}
+
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(24px,3vw,44px)}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.maphead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:4px 16px}
+.maphead h2{font-size:clamp(19px,2vw,24px);flex:1 1 16ch;margin:0}
+.yr{flex:none;font-size:clamp(40px,5vw,64px);font-weight:700;line-height:.9;font-variant-numeric:tabular-nums}
+#map{width:100%;height:auto;display:block;margin-top:10px;touch-action:manipulation}
+#map .co{stroke:var(--panel);stroke-width:.9;vector-effect:non-scaling-stroke;cursor:pointer;transition:opacity .3s}
+#map .co.dim{opacity:.35}
+#map .zp{stroke:var(--panel);stroke-width:.8;vector-effect:non-scaling-stroke;cursor:pointer}
+#map .zp.away{opacity:.45}
+#map .zcl{fill:none;stroke:var(--ink);stroke-width:2.2;vector-effect:non-scaling-stroke;pointer-events:none}
+#back{display:none;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--ink);background:var(--ink);color:var(--panel);font:inherit;font-size:15px;font-weight:700;cursor:pointer;margin-top:8px}
+.zoomed #back{display:inline-flex;align-items:center;gap:6px}
+#zipnote{display:none}
+.zoomed #maphint{display:none}
+.zoomed #zipnote{display:block}
+#drill{margin:10px 0 4px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--ink);background:var(--panel);color:var(--ink);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.zoomed #drill{display:none}
+#zipstatus:empty{display:none}
+#map .outline{fill:none;stroke:var(--ink);stroke-width:1.4;vector-effect:non-scaling-stroke;pointer-events:none}
+#map .hl{fill:none;stroke:var(--ink);stroke-width:1.6;vector-effect:non-scaling-stroke;pointer-events:none}
+#map .sel{fill:none;stroke:var(--ink);stroke-width:3.2;vector-effect:non-scaling-stroke;pointer-events:none}
+#map text{fill:var(--ink);stroke:var(--panel);paint-order:stroke;stroke-linejoin:round;font-weight:700;pointer-events:none;text-anchor:middle}
+#legend{height:52px;margin-top:6px}
+#legend svg{display:block;overflow:visible}
+#legend text{fill:var(--muted);font-size:13px}
+
+.timeline{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:10px}
+#play{flex:none;min-height:44px;min-width:44px;padding:0 18px;border-radius:999px;border:0;background:var(--accent);color:#fff;font:inherit;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+#play svg{width:14px;height:14px;fill:currentColor}
+.track{flex:1 1 280px}
+input[type=range]{width:100%;margin:0;height:44px;accent-color:var(--ink);cursor:pointer}
+.ticks{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));padding:0 2px;margin-top:-8px;font-size:13px;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums}
+.ticks .na{text-decoration:line-through;opacity:.6}
+.ticks .on{color:var(--ink);font-weight:700}
+
+/* side panel */
+.side h3{font-size:16px;margin:0 0 8px;font-weight:700}
+.rank{display:grid;gap:2px;margin-bottom:18px}
+.rk{display:grid;grid-template-columns:2ch minmax(0,8.5em) minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:32px;padding:2px 6px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.rk:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.rk.on{background:color-mix(in srgb,var(--ink) 10%,transparent);font-weight:700}
+.rk .n{color:var(--muted);font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+.rk .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk .bar{height:10px;display:block}
+.rk .bar i{display:block;height:100%;background:var(--pos);border-radius:0 4px 4px 0}
+.rk .bar i.neg{background:var(--neg)}
+.rk .vl{font-variant-numeric:tabular-nums;text-align:right;font-size:14px}
+.gap{border-top:1px dashed var(--rule);margin:6px 0}
+.empty{color:var(--muted);font-size:15px;padding:8px 0 18px}
+
+.detail{border-top:2px solid var(--ink);padding-top:14px}
+.detail .big{font-size:36px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
+#mini{width:100%;height:150px;display:block;margin:10px 0 6px;overflow:visible}
+svg text{font-family:inherit}
+.axis text{fill:var(--muted);font-size:13px}
+.axis line,.axis path{stroke:var(--rule)}
+.mix{display:flex;gap:2px;height:14px;margin:8px 0 8px}
+.mix i{display:block;height:100%}
+.mix i:first-child{border-radius:4px 0 0 4px}.mix i:last-child{border-radius:0 4px 4px 0}
+.mixkey{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}
+.mixkey span{display:inline-flex;align-items:center;gap:6px}
+.mixkey i{width:10px;height:10px;border-radius:2px;display:inline-block}
+
+/* trend */
+.trend .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:clamp(20px,4vw,56px);align-items:start}
+@media(max-width:900px){.trend .wrap{grid-template-columns:minmax(0,1fr)}}
+#trend{width:100%;height:340px;display:block;overflow:visible}
+#trend .grid line{stroke:var(--rule)}
+#trend .base{stroke:var(--ink);stroke-width:1}
+#trend .lab{font-size:14px;font-weight:700}
+
+/* table */
+.tbl{background:var(--panel)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--muted);font-size:14px;vertical-align:bottom;border-bottom:2px solid var(--ink)}
+th button{font:inherit;color:inherit;background:none;border:0;padding:6px 0;cursor:pointer;min-height:36px}
+th button[aria-sort]{color:var(--ink);font-weight:700}
+td.pos{color:var(--pos)}td.neg{color:var(--neg)}
+tr.on td{background:color-mix(in srgb,var(--ink) 7%,transparent);font-weight:700}
+tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
+
+.notes{font-size:15px}
+.notes .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px 40px}
+.notes h2{font-size:18px;grid-column:1/-1}
+.notes p{color:var(--muted)}
+
+#tip{position:fixed;z-index:10;pointer-events:none;background:var(--ink);color:var(--panel);padding:10px 12px;border-radius:8px;font-size:14px;line-height:1.4;max-width:270px;opacity:0;transition:opacity .12s}
+#tip b{font-size:16px}
+#tip .v{font-size:20px;font-weight:700;display:block;margin:2px 0}
+#tip table{margin:4px 0 0;font-size:13px}
+#tip td{border:0;padding:1px 0 1px 10px;color:inherit;background:none;font-weight:400}
+#tip td:first-child{padding-left:0}
+#status{padding:40px 0;color:var(--muted)}
+
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}.stack tfoot tr{border-top:2px solid var(--ink)}}
+@media(prefers-reduced-motion:reduce){#tip{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').querySelector('thead tr').cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band">
+  <div class="wrap">
+    <h1>Retirement rolls grew in every Pennsylvania county. Disability rolls shrank in every one.</h1>
+    <p class="dek" id="dek">From December 2015 to December 2025, Pennsylvania added 291,232 Social Security beneficiaries, and the pace is picking up: 2024 and 2025 were the two biggest years. Growth was fastest in Chester, Butler, Adams, Pike and Monroe counties; Fayette and Philadelphia barely moved.</p>
+    <div class="figs" id="figs">
+      <div class="fig"><b>3,035,656</b><span>beneficiaries in December 2025, +10.6% since 2015</span></div>
+      <div class="fig"><b>+22.5%</b><span>retirement beneficiaries (retired workers and their families)</span></div>
+      <div class="fig hot"><b>−22.1%</b><span>disability beneficiaries, down in all 67 counties</span></div>
+      <div class="fig"><b>$6.05B</b><span>paid each month, +73.0% since 2015; +27.6% after removing COLAs</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="band explore" aria-label="County map explorer">
+  <div class="wrap">
+    <div class="controls">
+      <fieldset id="groups">
+        <legend>Benefit type</legend>
+        <label class="chk"><input type="checkbox" id="g-ret" value="ret" checked> Retirement</label>
+        <label class="chk"><input type="checkbox" id="g-surv" value="surv" checked> Survivors</label>
+        <label class="chk"><input type="checkbox" id="g-dis" value="dis" checked> Disability</label>
+        <label class="chk"><input type="checkbox" id="g-a65" value="a65"> Aged 65 or older</label>
+      </fieldset>
+      <div class="ctl">
+        <label class="lab" for="measure">Measure</label>
+        <select id="measure">
+          <option value="n">Beneficiaries</option>
+          <option value="a">Monthly benefits ($)</option>
+          <option value="avg">Average monthly benefit</option>
+        </select>
+        <label class="chk sub"><input type="checkbox" id="real"> Remove COLAs (2015 dollars)</label>
+      </div>
+      <fieldset id="views">
+        <legend>Show</legend>
+        <label class="seg"><input type="radio" name="view" id="v-pct" value="pct" checked> % change since 2015</label>
+        <label class="seg"><input type="radio" name="view" id="v-abs" value="abs"> Change since 2015</label>
+        <label class="seg"><input type="radio" name="view" id="v-yoy" value="yoy"> % change from prior year</label>
+        <label class="seg"><input type="radio" name="view" id="v-level" value="level"> Total</label>
+      </fieldset>
+      <p class="hint" id="hint">Retirement, Survivors and Disability add up to all beneficiaries. Aged 65 or older cuts across all three, so it is shown on its own.</p>
+    </div>
+
+    <div class="tour" aria-label="Guided tour">
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div class="story" id="story" role="tabpanel">
+        <h3 id="stitle">Overview</h3>
+        <p id="stext">Total beneficiaries, % change since 2015. Press Play to watch growth build year by year, or step through the chapters.</p>
+        <div class="nav"><button type="button" id="prev">Previous</button><button type="button" id="next">Next chapter</button></div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div>
+        <div class="maphead">
+          <h2 id="maptitle">% change in beneficiaries since 2015</h2>
+          <div class="yr" id="yr" aria-live="polite">2025</div>
+        </div>
+        <button type="button" id="back"><svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M9 2L4 7l5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg>All counties</button>
+        <p class="hint" id="maphint">Select a county on the map to zoom into its ZIP codes.</p>
+        <p class="hint" id="zipstatus" role="status"></p>
+        <div id="status">Loading county data…</div>
+        <svg id="map" role="img" aria-label="Choropleth map of Pennsylvania counties"></svg>
+        <div id="legend"></div>
+        <div class="timeline">
+          <button id="play" type="button" aria-pressed="false"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 1l11 6-11 6z"/></svg><span>Play 2015–2025</span></button>
+          <div class="track">
+            <input type="range" id="year" min="2015" max="2025" step="1" value="2025" aria-label="Year">
+            <div class="ticks" id="ticks"></div>
+          </div>
+        </div>
+        <p class="hint" id="zipnote">ZIP codes come from SSA's ZIP tables, which split beneficiaries differently: Retirement counts retired workers, Survivors counts widow(er)s and parents, and Disability counts disabled workers. With all three ticked, every beneficiary is counted, including spouses and children. SSA publishes ZIP-level dollars only for all beneficiaries, retired workers and widow(er)s. ZIP data runs through 2024. Shapes are Census 2020 ZIP areas, clipped to the county line; faded ZIPs lie mostly in a neighbouring county, and hatched ZIPs are too small (fewer than 100 beneficiaries in the base year) for a reliable % change. A sudden one-year jump or drop in a ZIP usually reflects addresses moving between ZIP codes, not people moving; hover a ZIP to see a note where that happened. ZIP totals will not match the county totals exactly.</p>
+      </div>
+
+      <aside class="side">
+        <h3 id="ranktitle">Highest</h3>
+        <div class="rank" id="rank"></div>
+        <div class="detail" id="detail">
+          <h3 id="dname">County</h3>
+          <button type="button" id="drill">Zoom to ZIP codes</button>
+          <div class="big" id="dbig"></div>
+          <div class="small muted" id="dsub"></div>
+          <svg id="mini" aria-hidden="true"></svg>
+          <div class="small muted" id="mixtitle">Benefit mix</div>
+          <div class="mix" id="mix"></div>
+          <div class="mixkey" id="mixkey"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="band trend" aria-label="Statewide trend">
+  <div class="wrap">
+    <div>
+      <h2>Two opposite trends under one total</h2>
+      <p>Statewide, each benefit type indexed to its December 2015 level. Retirement and the 65-and-older population climbed every year; disability and survivor rolls fell. The total grew more slowly than retirement alone because the declines offset part of the gain.</p>
+      <p class="small muted" id="trendnote">Measure follows the selector above: beneficiaries.</p>
+    </div>
+    <svg id="trend" role="img" aria-label="Line chart of statewide beneficiaries by benefit type, indexed to 2015"></svg>
+    <div class="annual">
+      <h3>Net change in beneficiaries each year, by type</h3>
+      <p class="small muted" id="barsnote">Retirement additions above the line, survivor and disability losses below it; the black tick is the net change.</p>
+      <div class="key"><span><i style="background:var(--c1)"></i>Retirement</span><span><i style="background:var(--c2)"></i>Survivors</span><span><i style="background:var(--c3)"></i>Disability</span><span><i class="net"></i>Net change</span></div>
+      <svg id="bars" role="img" aria-label="Bar chart of the yearly change in Pennsylvania beneficiaries by benefit type"></svg>
+    </div>
+  </div>
+</section>
+
+<section class="band gender" aria-label="Women and men aged 65 or older">
+  <div class="wrap">
+    <div>
+      <h2 id="gtitle">Women 65 and older collect about 80 cents for every dollar men do</h2>
+      <p id="gtext">Women outnumber men among beneficiaries aged 65 or older, but their average benefit is lower. The gap has narrowed a little each year.</p>
+      <div class="figs gfigs" id="gfigs"></div>
+    </div>
+    <div>
+      <h3>Women's average benefit as a share of men's, aged 65 or older, by county</h3>
+      <p class="small muted" id="stripnote">Each dot is a county. Select one to see it on the map.</p>
+      <svg id="strip" role="img" aria-label="Dot strip of the ratio of women's to men's average benefit in each county"></svg>
+    </div>
+  </div>
+</section>
+
+<section class="band tbl" aria-label="All counties">
+  <div class="wrap">
+    <h2 id="tbltitle">Every county</h2>
+    <p class="small muted">Follows the benefit types, measure and year chosen above. Select a column heading to sort.</p>
+    <div class="scroll">
+      <table class="stack" id="table">
+        <thead><tr>
+          <th><button type="button" data-k="name">County</button></th>
+          <th><button type="button" data-k="b">2015</button></th>
+          <th><button type="button" data-k="e" id="th-e">2025</button></th>
+          <th><button type="button" data-k="d">Change</button></th>
+          <th><button type="button" data-k="p">% change</button></th>
+        </tr></thead>
+        <tbody></tbody>
+        <tfoot></tfoot>
+      </table>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="band notes">
+  <div class="wrap">
+    <h2>Sources and notes</h2>
+    <p><b>Data:</b> Social Security Administration, <a href="https://www.ssa.gov/policy/docs/statcomps/oasdi_sc/">OASDI Beneficiaries by State and County</a>, Pennsylvania, December of each year, Table 4 (number of beneficiaries) and Table 5 (amount of benefits, in thousands of dollars per month).</p>
+    <p><b>Benefit types:</b> Retirement is retired workers plus their spouses and children. Survivors is widow(er)s, parents and children of deceased workers. Disability is disabled workers plus their spouses and children. Aged 65 or older counts beneficiaries of any type at that age, so it overlaps the other three.</p>
+    <p><b>Dollars</b> are monthly benefits in December of each year and include that year's cost-of-living adjustment (COLA). The average is monthly benefits divided by beneficiaries. "Remove COLAs" divides by the cumulative COLA since December 2015, using SSA's <a href="https://www.ssa.gov/oact/cola/colaseries.html">COLA history</a> (December 2016 0.3% through December 2025 2.8%). That gives growth beyond inflation protection, not a CPI adjustment.</p>
+    <p><b>Rounding:</b> SSA rounds county counts to the nearest 5, so counties may not sum exactly to the state total.</p>
+    <p><b>Map:</b> county boundaries from the U.S. Census Bureau via <a href="https://github.com/topojson/us-atlas">us-atlas</a>.</p>
+    <p><b>ZIP codes:</b> SSA, <a href="https://www.ssa.gov/policy/docs/statcomps/oasdi_zip/">OASDI Beneficiaries by State and ZIP Code</a>, Pennsylvania, December 2015–2024. Shapes are the Census Bureau's 2020 ZIP Code Tabulation Areas, assigned to counties with the Census ZCTA-to-county relationship file. 157 SSA ZIP codes (PO boxes and single-organization ZIPs, about 11,700 beneficiaries in 2024) have no area and are left off the map.</p>
+  </div>
+</footer>
+
+<div id="tip" role="tooltip"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : darkMQ.matches; };
+
+const G = {
+  ret:  {label: 'Retirement', short: 'Retirement', f: ['ret_w','ret_sp','ret_ch']},
+  surv: {label: 'Survivors', short: 'Survivors', f: ['surv_wp','surv_ch']},
+  dis:  {label: 'Disability', short: 'Disability', f: ['dis_w','dis_sp','dis_ch']},
+  a65:  {label: 'Aged 65 or older', short: 'Aged 65+', f: ['m65','w65']}
+};
+const TYPES = ['ret','surv','dis'];
+const MEAS = {n: 'beneficiaries', a: 'monthly benefits', avg: 'average monthly benefit'};
+const PAL = {
+  light: {mid: '#ebe8e3', pos: ['#9dc8f7','#2370cd','#0e3d7e'], neg: ['#f4b4a6','#d5482f','#8e1f0e'],
+          seq: ['#eef4fc','#9dc8f7','#2370cd','#0e3d7e'], mix: ['#257de0','#f47230','#00b894'],
+          lines: ['#257de0','#f47230','#00b894','#d99400'], ink: '#141210', muted: '#5b5650', accent: '#c8371e'},
+  dark:  {mid: '#3a3733', pos: ['#1b4f8f','#338ced','#b6d5f8'], neg: ['#7a2a1d','#e0553b','#f6b8aa'],
+          seq: ['#22303f','#1b64be','#519ced','#cce3fd'], mix: ['#338ced','#e76624','#00a888'],
+          lines: ['#338ced','#e76624','#00a888','#d28e05'], ink: '#eeeae4', muted: '#a8a29a', accent: '#ef6248'}
+};
+const pal = () => PAL[isDark() ? 'dark' : 'light'];
+
+// SSA cost-of-living adjustments, % effective with benefits for December of each year
+// (https://www.ssa.gov/oact/cola/colaseries.html). Add a year here when adding a year of data.
+const COLA = {2015: 0, 2016: .3, 2017: 2.0, 2018: 2.8, 2019: 1.6, 2020: 1.3, 2021: 5.9, 2022: 8.7, 2023: 3.2, 2024: 2.5, 2025: 2.8, 2026: 3.6};
+
+let D, Y, L, CIDX = [], realOK = true, FEAT = [], path, W = 960, H = 560, timer = null;
+const S = {groups: ['ret','surv','dis'], measure: 'n', view: 'pct', real: false, yi: 0, sel: null, sort: 'p', dir: -1, ch: 'overview', zc: null, zsel: null};
+// ZIP drill-down state: years, features of the open county, sum of its home ZIPs, zoom scale, file cache
+let ZY = [], ZL = 0, ZFEAT = [], ZAGG = null, ZS = 1;
+const zcache = {};
+
+/* ---------- values ---------- */
+function rawG(rec, groups, i, measure, real = S.real) {
+  let n = 0, a = 0;
+  for (const g of groups) for (const f of G[g].f) { n += rec.n[f][i] ?? 0; a += rec.a[f][i] ?? 0; }
+  if (measure === 'n') return n;
+  a *= 1000;
+  if (real && realOK) a /= CIDX[i];
+  return measure === 'a' ? a : (n ? a / n : NaN);
+}
+const raw = (rec, i) => rawG(rec, S.groups, i, S.measure);
+function viewOf(rf, rec, i) {
+  const v = rf(rec, i);
+  if (S.view === 'level') return v;
+  if (S.view === 'yoy') { if (i === 0) return NaN; const p = rf(rec, i - 1); return p ? (v - p) / p * 100 : NaN; }
+  const b = rf(rec, 0);
+  return S.view === 'pct' ? (b ? (v - b) / b * 100 : NaN) : v - b;
+}
+const val = (rec, i) => viewOf(raw, rec, i);
+const isPct = () => S.view === 'pct' || S.view === 'yoy';
+
+/* ZIP values. SSA's ZIP tables count primary beneficiaries by type and publish dollars only for some types. */
+const ZF = {ret: {n: ['ret'], a: ['ret']}, surv: {n: ['wid'], a: ['wid']}, dis: {n: ['dis'], a: null}, a65: {n: ['a65'], a: null}};
+const MINZ = 100;
+function zfields() {
+  if (S.groups.length === 3) return {n: ['tot'], a: ['tot']};
+  const n = [], a = []; let ok = true;
+  for (const g of S.groups) { n.push(...ZF[g].n); if (ZF[g].a) a.push(...ZF[g].a); else ok = false; }
+  return {n, a: ok ? a : null};
+}
+function zrawF(rec, i, measure, real = S.real) {
+  const F = zfields();
+  let n = 0;
+  for (const f of F.n) { const v = rec.n[f][i]; if (v == null) return NaN; n += v; }
+  if (measure === 'n') return n;
+  if (!F.a) return NaN;
+  let a = 0;
+  for (const f of F.a) { const v = rec.a[f][i]; if (v == null) return NaN; a += v; }
+  a *= 1000;
+  if (real && realOK) a /= CIDX[i];
+  return measure === 'a' ? a : (n ? a / n : NaN);
+}
+const zraw = (rec, i) => zrawF(rec, i, S.measure);
+const zbase = i => S.view === 'yoy' ? i - 1 : 0;
+const zsmall = (rec, i) => isPct() && zbase(i) >= 0 && !(zrawF(rec, zbase(i), 'n') >= MINZ);
+const zval = (rec, i) => zsmall(rec, i) ? NaN : viewOf(zraw, rec, i);
+function zwhy(u, i) {
+  if (!u.rec) return 'SSA lists no beneficiaries for this ZIP area.';
+  if (S.measure !== 'n' && !zfields().a) return "SSA doesn't publish ZIP-level dollars for disability or the 65+ group.";
+  if (!isFinite(zrawF(u.rec, i, 'n'))) return `Not listed in SSA's ${ZY[i]} ZIP table.`;
+  if (zsmall(u.rec, i)) return `Fewer than ${MINZ} beneficiaries in ${ZY[zbase(i)]}, too few for a reliable % change.`;
+  return '';
+}
+// a one-year swing of 40%+ in a ZIP with 50+ beneficiaries usually means addresses were re-coded between ZIPs
+function zbreak(rec) {
+  if (!rec) return null;
+  const t = rec.n.tot;
+  for (let i = 1; i < t.length; i++) if (t[i - 1] >= 50 && t[i] != null && Math.abs(t[i] / t[i - 1] - 1) >= .4) return {from: ZY[i - 1], to: ZY[i], a: t[i - 1], b: t[i]};
+  return null;
+}
+const zbreakNote = rec => { const b = zbreak(rec); return b ? `Jumped from ${fi(b.a)} to ${fi(b.b)} beneficiaries between ${b.from} and ${b.to}, which usually means addresses were moved between ZIP codes.` : ''; };
+function aggregate(recs) {
+  const out = {n: {}, a: {}};
+  if (!recs.length) return null;
+  for (const k of ['n', 'a']) for (const f of Object.keys(recs[0][k])) out[k][f] = ZY.map((y, i) => {
+    let s = 0, any = false;
+    for (const r of recs) { const v = r[k][f][i]; if (v != null) { s += v; any = true; } }
+    return any ? s : null;
+  });
+  return out;
+}
+
+/* one interface over counties or the ZIPs of the open county */
+const inZip = () => !!S.zc && ZFEAT.length > 0;
+const units = () => inZip() ? ZFEAT.filter(u => u.home && u.rec) : FEAT;
+const V = (u, i) => inZip() ? (u.rec ? zval(u.rec, i) : NaN) : val(u.rec, i);
+const RAW = (u, i) => inZip() ? (u.rec ? zraw(u.rec, i) : NaN) : raw(u.rec, i);
+const YR = () => inZip() ? ZY : Y;
+const selId = () => inZip() ? S.zsel : S.sel;
+const unitName = u => inZip() ? `ZIP ${u.id}` : `${u.name} County`;
+const zCounty = () => FEAT.find(c => c.id === S.zc);
+
+/* ---------- formatting ---------- */
+const fi = d3.format(',');
+const money = v => { const a = Math.abs(v); return a >= 1e9 ? '$' + (a/1e9).toFixed(2) + 'B' : a >= 1e6 ? '$' + (a/1e6).toFixed(1) + 'M' : a >= 1e4 ? '$' + fi(Math.round(a/1e3)) + 'K' : '$' + fi(Math.round(a)); };
+const fmtM = (v, m = S.measure) => !isFinite(v) ? 'n/a' : m === 'n' ? fi(Math.round(Math.abs(v))) : money(v);
+const sign = v => v > 0 ? '+' : v < 0 ? '−' : '';
+const fmtP = v => !isFinite(v) ? 'n/a' : sign(v) + Math.abs(v).toFixed(1) + '%';
+const fmtV = v => !isFinite(v) ? 'n/a' : isPct() ? fmtP(v) : S.view === 'abs' ? sign(Math.round(v)) + fmtM(v) : fmtM(v);
+const groupLabel = () => S.groups.length === 3 ? 'all benefit types' : S.groups.map(g => G[g].label).join(' + ');
+const measName = () => MEAS[S.measure] + (S.real && realOK && S.measure !== 'n' ? ' (2015 dollars, COLAs removed)' : '');
+const viewTitle = () => {
+  const m = measName();
+  return S.view === 'pct' ? `% change in ${m} since ${Y[0]}` : S.view === 'yoy' ? `% change in ${m} from prior year` : S.view === 'abs' ? `Change in ${m} since ${Y[0]}` : (m[0].toUpperCase() + m.slice(1));
+};
+const list = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : (a[0] ?? '');
+
+/* ---------- colour scale ---------- */
+function logTicks(lo, hi) {
+  const out = [];
+  for (let e = 0; e < 12; e++) for (const m of [1, 2, 5]) { const t = m * 10 ** e; if (t >= lo && t <= hi) out.push(t); }
+  return out.length > 6 ? out.filter(t => String(t)[0] !== '2') : out;
+}
+function buildScale() {
+  const P = pal(), all = [], ny = YR().length;
+  // ZIPs whose numbers jump from address re-coding would set the colour range for everyone else: leave them out
+  const U = inZip() ? units().filter(u => !zbreak(u.rec)) : units();
+  for (const u of U) for (let i = 0; i < ny; i++) { const v = V(u, i); if (isFinite(v)) all.push(v); }
+  if (!all.length) all.push(0, 1);
+  if (S.view === 'level') {
+    const log = S.measure !== 'avg';
+    const lo = log ? (d3.min(all.filter(v => v > 0)) ?? 1) : d3.min(all), hi = Math.max(d3.max(all), lo + 1), I = d3.interpolateRgbBasis(P.seq);
+    const sc = (log ? d3.scaleSequentialLog([lo, hi], I) : d3.scaleSequential([lo, hi], I)).clamp(true);
+    return {sc: log ? v => sc(Math.max(v, lo)) : sc, I, ticks: log ? logTicks(lo, hi) : d3.ticks(lo, hi, 4), x: w => sc.copy().range([0, w])};
+  }
+  // ZIPs: use the 98th percentile so one tiny ZIP doesn't wash out the rest; counties: the full range
+  const abs = all.map(Math.abs).sort(d3.ascending);
+  const m = (inZip() ? d3.quantile(abs, .98) : abs[abs.length - 1]) || 1;
+  const pos = d3.interpolateRgbBasis([P.mid, ...P.pos]), neg = d3.interpolateRgbBasis([P.mid, ...P.neg]);
+  const I = t => t < .5 ? neg(1 - 2 * t) : pos(2 * t - 1);
+  const sc = (S.view === 'abs' ? d3.scaleDivergingSqrt([-m, 0, m], I) : d3.scaleDiverging([-m, 0, m], I)).clamp(true);
+  const ticks = d3.ticks(-m, m, S.view === 'abs' ? 4 : 6).filter(t => Math.abs(t) <= m);
+  return {sc, I, ticks, x: w => sc.copy().range([0, w / 2, w])};
+}
+
+/* ---------- map ---------- */
+function initMap(T) {
+  const fc = topojson.feature(T, T.objects.counties);
+  const proj = d3.geoConicConformal().parallels([40, 41.6]).rotate([77.7, 0]).fitWidth(W - 16, fc);
+  const b = d3.geoPath(proj).bounds(fc);
+  H = Math.ceil(b[1][1] - b[0][1]) + 16;
+  proj.fitExtent([[8, 8], [W - 8, H - 8]], fc);
+  path = d3.geoPath(proj);
+  FEAT = fc.features.map(f => ({f, id: f.id, rec: D.counties[f.id], name: D.counties[f.id].name, c: path.centroid(f)}));
+  const svg = d3.select('#map').attr('viewBox', `0 0 ${W} ${H}`);
+  svg.append('defs').html(`<clipPath id="zclip"><path/></clipPath><pattern id="hatch" patternUnits="userSpaceOnUse" width="7" height="7"><rect width="100%" height="100%" fill="var(--panel)"/><path d="M0,7L7,0" stroke="var(--muted)" stroke-opacity=".55" stroke-width="1"/></pattern>`);
+  const z = svg.append('g').attr('id', 'zoom');
+  z.append('g').selectAll('path').data(FEAT, d => d.id).join('path')
+    .attr('class', 'co').attr('d', d => path(d.f))
+    .on('pointermove', (e, d) => { if (d.id === S.zc) return; hover(d); showTip(e, countyTip(d)); })
+    .on('pointerleave', () => { hover(null); hideTip(); })
+    .on('click', (e, d) => { hideTip(); drill(d.id); });
+  z.append('g').attr('class', 'zips').attr('clip-path', 'url(#zclip)');
+  z.append('path').attr('class', 'outline').attr('d', path(topojson.mesh(T, T.objects.counties, (a, b) => a === b)));
+  z.append('path').attr('class', 'zcl');
+  z.append('path').attr('class', 'sel');
+  z.append('path').attr('class', 'hl');
+  z.append('g').attr('class', 'lbl');
+}
+function hover(d) { d3.select('#map .hl').attr('d', d ? path(d.f) : null); }
+function zoomTo(f) {
+  let tr = 'translate(0,0) scale(1)'; ZS = 1;
+  if (f) {
+    const b = path.bounds(f), dx = b[1][0] - b[0][0], dy = b[1][1] - b[0][1];
+    ZS = Math.min(14, .92 / Math.max(dx / W, dy / H));
+    tr = `translate(${W / 2 - ZS * (b[0][0] + b[1][0]) / 2},${H / 2 - ZS * (b[0][1] + b[1][1]) / 2}) scale(${ZS})`;
+    d3.select('#zclip path').attr('d', path(f));
+  }
+  const t = 7 / ZS;
+  d3.select('#hatch').attr('width', t).attr('height', t).select('path').attr('d', `M0,${t}L${t},0`).attr('stroke-width', 1 / ZS);
+  d3.select('#zoom').transition().duration(reduced.matches ? 0 : 750).ease(d3.easeCubicInOut).attr('transform', tr);
+  d3.select('#map .zcl').attr('d', f ? path(f) : null);
+}
+function drawMap(sc) {
+  const dur = reduced.matches ? 0 : timer ? 650 : 300, P = pal(), zip = inZip();
+  d3.selectAll('#map .co').classed('dim', d => zip && d.id !== S.zc).transition().duration(dur).ease(d3.easeCubicOut)
+    .attr('fill', d => { if (zip) return P.mid; const v = val(d.rec, S.yi); return isFinite(v) ? sc(v) : P.mid; });
+  d3.select('#map .zips').selectAll('path').data(zip ? ZFEAT : [], d => d.id).join(
+      enter => enter.append('path').attr('d', d => path(d.f))
+        .on('pointermove', (e, d) => { hover(d); showTip(e, zipTip(d)); })
+        .on('pointerleave', () => { hover(null); hideTip(); })
+        .on('click', (e, d) => { select(d.id); if (e.pointerType === 'touch') { showTip(e, zipTip(d)); setTimeout(hideTip, 2500); } }))
+    .attr('class', d => 'zp' + (d.home ? '' : ' away'))
+    .transition().duration(dur).ease(d3.easeCubicOut)
+    .attr('fill', d => { const v = V(d, S.yi); return isFinite(v) ? sc(v) : 'url(#hatch)'; });
+  const s = (zip ? ZFEAT : FEAT).find(c => c.id === selId());
+  d3.select('#map .sel').attr('d', s ? path(s.f) : null);
+  drawLabels();
+}
+function drawLabels() {
+  const el = $('#map'), cw = el.clientWidth || W, k = W / cw / ZS, zip = inZip();
+  const vals = units().map(c => ({c, v: V(c, S.yi)})).filter(d => isFinite(d.v) && d.v !== 0).sort((a, b) => b.v - a.v);
+  // label the two highest and two lowest, then the selected one, skipping any that would collide
+  const n = vals.length, order = n > 4 ? [vals[0], vals[n - 1], vals[1], vals[n - 2]] : vals.slice();
+  const s = vals.find(d => d.c.id === selId());
+  if (s) order.push(s);
+  const pick = [];
+  for (const d of order) {
+    if (pick.includes(d)) continue;
+    if (pick.some(p => Math.abs(p.c.c[0] - d.c.c[0]) < 70 * k && Math.abs(p.c.c[1] - d.c.c[1]) < 34 * k)) continue;
+    pick.push(d);
+  }
+  d3.select('#map .lbl').selectAll('text').data(pick, d => d.c.id).join('text')
+    .attr('x', d => zip ? d.c.c[0] : Math.max(46 * k, Math.min(W - 46 * k, d.c.c[0]))).attr('y', d => d.c.c[1])
+    .attr('font-size', 13 * k).attr('stroke-width', 3.5 * k)
+    .selectAll('tspan').data(d => [d.c.name, fmtV(d.v)]).join('tspan')
+      .attr('x', function () { return this.parentNode.getAttribute('x'); })
+      .attr('dy', (t, i) => i ? 14 * k : -2 * k).attr('font-weight', (t, i) => i ? 500 : 700)
+      .text(t => t);
+}
+const roMap = new ResizeObserver(() => { if (D) drawLabels(); });
+roMap.observe($('#map'));
+
+/* ---------- legend ---------- */
+let SC;
+function drawLegend() {
+  if (!SC) return;
+  const box = $('#legend'), w = Math.max(200, Math.min(box.clientWidth, 560) - 24), x = SC.x(w);
+  const stops = d3.range(0, 1.0001, 1 / 24).map(t => `<stop offset="${(t * 100).toFixed(1)}%" stop-color="${SC.I(t)}"/>`).join('');
+  const ticks = SC.ticks.map(t => `<g transform="translate(${x(t).toFixed(1)},0)"><line y1="0" y2="18" stroke="currentColor" opacity=".35"/><text y="34" text-anchor="middle">${esc(S.view === 'level' ? fmtM(t) : fmtV(t))}</text></g>`).join('');
+  box.innerHTML = `<svg width="${w + 24}" height="52"><defs><linearGradient id="lg">${stops}</linearGradient></defs><g transform="translate(12,0)" style="color:var(--ink)"><rect width="${w}" height="12" rx="3" fill="url(#lg)"/>${ticks}</g></svg>`;
+}
+const roLegend = new ResizeObserver(() => drawLegend());
+roLegend.observe($('#legend'));
+
+/* ---------- tooltip ---------- */
+const tip = $('#tip');
+function showTip(e, html) {
+  tip.innerHTML = html; tip.style.opacity = 1;
+  const r = tip.getBoundingClientRect(), pad = 14;
+  let x = e.clientX + pad, y = e.clientY + pad;
+  if (x + r.width > innerWidth - 8) x = e.clientX - r.width - pad;
+  if (y + r.height > innerHeight - 8) y = e.clientY - r.height - pad;
+  tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px';
+}
+function hideTip() { tip.style.opacity = 0; }
+function countyTip(d) {
+  const v = val(d.rec, S.yi), rank = rankOf(d.id);
+  return `<b>${esc(d.name)} County</b><span class="v">${esc(fmtV(v))}</span>` +
+    `${esc(viewTitle())}, ${Y[S.yi]}<br>2015: ${esc(fmtM(raw(d.rec, 0)))} → ${Y[S.yi]}: ${esc(fmtM(raw(d.rec, S.yi)))}` +
+    (rank ? `<br>Ranks ${rank} of ${FEAT.length}` : '');
+}
+function zipTip(u) {
+  const i = S.yi, v = V(u, i), why = zwhy(u, i), yrs = ZY, rank = u.home ? rankOf(u.id) : 0;
+  let h = `<b>ZIP ${esc(u.id)}</b>` + (u.home ? '' : `<br>Mostly in a neighbouring county`);
+  if (why) return h + `<br>${esc(why)}` + (u.rec && isFinite(zrawF(u.rec, i, 'n')) ? `<br>${yrs[i]}: ${esc(fi(zrawF(u.rec, i, 'n')))} beneficiaries` : '');
+  const br = zbreakNote(u.rec);
+  return h + `<span class="v">${esc(fmtV(v))}</span>${esc(viewTitle())}, ${yrs[i]}<br>${yrs[0]}: ${esc(fmtM(RAW(u, 0)))} → ${yrs[i]}: ${esc(fmtM(RAW(u, i)))}` +
+    (rank ? `<br>Ranks ${rank} of ${ranked().length} ZIPs in ${esc(zCounty().name)} County` : '') + (br ? `<br><b>Note:</b> ${esc(br)}` : '');
+}
+function ranked() { return units().map(c => ({c, v: V(c, S.yi)})).filter(d => isFinite(d.v)).sort((a, b) => b.v - a.v); }
+function rankOf(id) { if (S.view !== 'level' && S.yi === 0) return 0; return ranked().findIndex(d => d.c.id === id) + 1; }
+
+/* ---------- side panel ---------- */
+function drawRank() {
+  const box = $('#rank'), yrs = YR();
+  $('#ranktitle').textContent = `${viewTitle()}, ${yrs[S.yi]}` + (inZip() ? ` · ZIP codes in ${zCounty().name} County` : '');
+  if (S.view !== 'level' && S.yi === 0) { box.innerHTML = `<div class="empty">${yrs[0]} is the starting point. Pick a later year, or press Play, to see where change happened.</div>`; return; }
+  const all = ranked(), brk = d => inZip() && zbreak(d.c.rec);
+  const mx = d3.max(all.filter(d => !brk(d)), d => Math.abs(d.v)) || d3.max(all, d => Math.abs(d.v)) || 1;
+  if (!all.length) { box.innerHTML = `<div class="empty">${esc(inZip() && S.measure !== 'n' && !zfields().a ? "SSA doesn't publish ZIP-level dollars for disability or the 65+ group. Switch the measure to Beneficiaries." : 'No values to rank for this selection.')}</div>`; return; }
+  const row = (d, i) => `<button type="button" class="rk${d.c.id === selId() ? ' on' : ''}" data-id="${esc(d.c.id)}"><span class="n">${i + 1}</span><span class="nm"${brk(d) ? ' title="Probably affected by addresses moving between ZIP codes"' : ''}>${esc(d.c.name)}${brk(d) ? '*' : ''}</span><span class="bar"><i class="${d.v < 0 ? 'neg' : ''}" style="width:${(Math.min(1, Math.abs(d.v) / mx) * 100).toFixed(1)}%"></i></span><span class="vl">${esc(fmtV(d.v))}</span></button>`;
+  const n = all.length;
+  box.innerHTML = (n <= 13 ? all.map(row).join('') : all.slice(0, 8).map(row).join('') + '<div class="gap" role="presentation"></div>' + all.slice(n - 5).map((d, i) => row(d, n - 5 + i)).join(''))
+    + (all.some(brk) ? '<div class="small muted" style="padding:6px">* Probably affected by addresses moving between ZIP codes; hover the ZIP on the map for details.</div>' : '');
+}
+$('#rank').addEventListener('click', e => { const b = e.target.closest('.rk'); if (b) select(b.dataset.id); });
+$('#rank').addEventListener('pointerover', e => { const b = e.target.closest('.rk'); hover(b ? (inZip() ? ZFEAT : FEAT).find(c => c.id === b.dataset.id) : null); });
+$('#rank').addEventListener('pointerleave', () => hover(null));
+
+function segs(pts) {
+  let solid = '', dash = '';
+  for (let i = 1; i < pts.length; i++) {
+    const s = `M${pts[i-1][0]},${pts[i-1][1]}L${pts[i][0]},${pts[i][1]}`;
+    if (pts[i][2] - pts[i-1][2] > 1) dash += s; else solid += s;
+  }
+  return {solid, dash};
+}
+function spread(items, gap, lo, hi) {
+  items.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < items.length; i++) if (items[i].y - items[i-1].y < gap) items[i].y = items[i-1].y + gap;
+  const over = items.length ? items[items.length - 1].y - hi : 0;
+  if (over > 0) for (const it of items) it.y -= over;
+  for (let i = items.length - 2; i >= 0; i--) if (items[i+1].y - items[i].y < gap) items[i].y = items[i+1].y - gap;
+  if (items.length && items[0].y < lo) { const d = lo - items[0].y; for (const it of items) it.y += d; }
+  return items;
+}
+function drawDetail() {
+  const zip = inZip(), yrs = YR();
+  const c = (zip ? ZFEAT : FEAT).find(x => x.id === selId());
+  const P = pal();
+  if (!c) { $('#dname').textContent = zip ? 'Select a ZIP code' : ''; $('#dbig').textContent = ''; $('#dsub').textContent = ''; $('#mini').innerHTML = ''; $('#mix').innerHTML = ''; $('#mixkey').innerHTML = ''; return; }
+  $('#dname').textContent = unitName(c);
+  const v = V(c, S.yi), rank = (!zip || c.home) ? rankOf(c.id) : 0, why = zip ? zwhy(c, S.yi) : '';
+  $('#dbig').textContent = why ? 'n/a' : fmtV(v);
+  $('#dsub').textContent = why ? why : `${viewTitle()}, ${yrs[S.yi]} · ${yrs[0]}: ${fmtM(RAW(c, 0))} → ${fmtM(RAW(c, S.yi))}` + (rank ? ` · ranks ${rank} of ${ranked().length}` : '') + (zip && !c.home ? ' · mostly in a neighbouring county' : '') + (zip && zbreak(c.rec) ? ' · ' + zbreakNote(c.rec) : '');
+
+  // mini chart: unit vs its parent (state, or the county's ZIPs) over time
+  const svg = $('#mini'), w = svg.clientWidth || 300, h = 150, m = {t: 10, r: 96, b: 22, l: 4};
+  const x = d3.scaleLinear([yrs[0], yrs[yrs.length - 1]], [m.l, w - m.r]);
+  const series = [{name: zip ? c.id : c.name, col: P.accent, vals: yrs.map((y, i) => V(c, i))}];
+  if (isPct()) series.push(zip ? {name: `${zCounty().name} ZIPs`, col: P.muted, vals: yrs.map((y, i) => ZAGG ? zval(ZAGG, i) : NaN)}
+                               : {name: 'Pennsylvania', col: P.muted, vals: yrs.map((y, i) => val(D.state, i))});
+  const all = series.flatMap(s => s.vals).filter(isFinite);
+  if (!all.length) all.push(0, 1);
+  const y = d3.scaleLinear(d3.extent([...all, ...(S.view === 'level' ? [] : [0])]), [h - m.b, m.t]).nice(3);
+  let out = `<g class="axis">${y.ticks(3).map(t => `<line x1="${m.l}" x2="${w - m.r}" y1="${y(t)}" y2="${y(t)}" opacity=".7"/>`).join('')}` +
+    `<text x="${m.l}" y="${h - 4}">${yrs[0]}</text><text x="${w - m.r}" y="${h - 4}" text-anchor="end">${yrs[yrs.length - 1]}</text></g>`;
+  const labels = [];
+  for (const s of series) {
+    const pts = s.vals.map((v, i) => isFinite(v) ? [x(yrs[i]).toFixed(1), y(v).toFixed(1), yrs[i]] : null).filter(Boolean);
+    const g = segs(pts), wdt = s.col === P.accent ? 2.5 : 2;
+    out += `<path d="${g.solid}" fill="none" stroke="${s.col}" stroke-width="${wdt}" stroke-linecap="round"/><path d="${g.dash}" fill="none" stroke="${s.col}" stroke-width="${wdt}" stroke-dasharray="3 4"/>`;
+    const cy = y(s.vals[S.yi]);
+    if (isFinite(cy)) out += `<circle cx="${x(yrs[S.yi])}" cy="${cy}" r="4.5" fill="${s.col}" stroke="var(--panel)" stroke-width="2"/>`;
+    labels.push({y: y(s.vals[s.vals.length - 1]), t: s.name, col: s.col});
+  }
+  spread(labels.filter(l => isFinite(l.y)), 16, m.t, h - m.b).forEach(l => { out += `<text x="${w - m.r + 8}" y="${l.y + 4}" font-size="13" font-weight="700" fill="var(--ink)">${esc(l.t)}</text>`; });
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svg.innerHTML = out;
+
+  // benefit mix by count: the three county types, or the ZIP table's own categories
+  let parts;
+  if (zip) {
+    const r = c.rec, at = f => r ? (r.n[f][S.yi] ?? 0) : 0;
+    parts = [['Retired workers', at('ret'), P.mix[0]], ['Widow(er)s and parents', at('wid'), P.mix[1]], ['Disabled workers', at('dis'), P.mix[2]], ['Spouses and children', at('sp') + at('ch'), P.muted]];
+  } else parts = TYPES.map((g, i) => [G[g].label, rawG(c.rec, [g], S.yi, 'n', false), P.mix[i]]);
+  const tot = d3.sum(parts, p => p[1]) || 1;
+  $('#mixtitle').textContent = `Benefit mix, ${yrs[S.yi]} (share of beneficiaries)`;
+  $('#mix').innerHTML = parts.map(p => `<i style="width:${(p[1] / tot * 100).toFixed(2)}%;background:${p[2]}" title="${esc(p[0])}"></i>`).join('');
+  $('#mixkey').innerHTML = parts.map(p => `<span><i style="background:${p[2]}"></i>${esc(p[0])} ${(p[1] / tot * 100).toFixed(0)}%</span>`).join('');
+}
+const roMini = new ResizeObserver(() => { if (D) drawDetail(); });
+roMini.observe($('#mini'));
+
+/* ---------- statewide trend ---------- */
+function drawTrend(e) {
+  if (!D) return;
+  const P = pal(), svg = $('#trend'), w = svg.clientWidth || 600, h = 340;
+  const m = {t: 12, r: Math.min(170, w * .36), b: 30, l: 40};
+  const defs = [...TYPES.map((g, i) => ({g: [g], name: G[g].short, col: P.lines[i]})), {g: ['a65'], name: 'Aged 65+', col: P.lines[3]}, {g: TYPES, name: 'All', col: P.ink, dash: true}];
+  const series = defs.map(s => { const b = rawG(D.state, s.g, 0, S.measure); return {...s, vals: Y.map((y, i) => rawG(D.state, s.g, i, S.measure) / b * 100)}; });
+  const x = d3.scaleLinear([Y[0], Y[Y.length - 1]], [m.l, w - m.r]);
+  const y = d3.scaleLinear(d3.extent([100, ...series.flatMap(s => s.vals)]), [h - m.b, m.t]).nice();
+  const years = d3.range(Y[0], Y[Y.length - 1] + 1), step = w < 520 ? 2 : 1;
+  let out = `<g class="grid">${y.ticks(5).map(t => `<line x1="${m.l}" x2="${w - m.r}" y1="${y(t)}" y2="${y(t)}"/>`).join('')}</g>` +
+    `<line class="base" x1="${m.l}" x2="${w - m.r}" y1="${y(100)}" y2="${y(100)}"/>` +
+    `<g class="axis">${y.ticks(5).map(t => `<text x="${m.l - 8}" y="${y(t) + 4}" text-anchor="end">${t}</text>`).join('')}` +
+    years.filter((yr, i) => i % step === 0 || yr === years[years.length - 1]).map(yr => `<text x="${x(yr)}" y="${h - 8}" text-anchor="middle"${Y.includes(yr) ? '' : ' opacity=".45"'}>${yr}</text>`).join('') + `</g>`;
+  const labels = [];
+  for (const s of series) {
+    const g = segs(s.vals.map((v, i) => [x(Y[i]).toFixed(1), y(v).toFixed(1), Y[i]]));
+    const sw = s.dash ? 1.5 : 2.5;
+    out += `<path d="${g.solid}" fill="none" stroke="${s.col}" stroke-width="${sw}" stroke-linecap="round"${s.dash ? ' stroke-dasharray="6 4"' : ''}/><path d="${g.dash}" fill="none" stroke="${s.col}" stroke-width="${sw}" stroke-dasharray="2 4"/>`;
+    const last = s.vals[s.vals.length - 1];
+    labels.push({y: y(last), t: `${s.name} ${fmtP(last - 100)}`, col: s.col});
+  }
+  spread(labels, 18, m.t, h - m.b).forEach(l => { out += `<circle cx="${w - m.r + 8}" cy="${l.y}" r="4" fill="${l.col}"/><text class="lab" x="${w - m.r + 16}" y="${l.y + 5}" fill="var(--ink)">${esc(l.t)}</text>`; });
+  out += `<line id="cross" y1="${m.t}" y2="${h - m.b}" stroke="var(--ink)" stroke-width="1" opacity="0"/><rect id="hit" x="${m.l}" y="0" width="${w - m.r - m.l}" height="${h}" fill="transparent"/>`;
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svg.innerHTML = out;
+  $('#trendnote').textContent = `Index, December ${Y[0]} = 100. Measure follows the selector above: ${measName()}.`;
+  const hit = $('#hit'), cross = $('#cross');
+  hit.addEventListener('pointermove', ev => {
+    const pt = d3.pointer(ev, svg), yr = x.invert(pt[0]);
+    const i = d3.minIndex(Y, v => Math.abs(v - yr));
+    cross.setAttribute('x1', x(Y[i])); cross.setAttribute('x2', x(Y[i])); cross.setAttribute('opacity', .4);
+    showTip(ev, `<b>December ${Y[i]}</b><table>${series.map(s => `<tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${s.col}"></span> ${esc(s.name)}</td><td>${esc(fmtM(rawG(D.state, s.g, i, S.measure)))}</td><td>${esc(fmtP(s.vals[i] - 100))}</td></tr>`).join('')}</table>`);
+  });
+  hit.addEventListener('pointerleave', () => { cross.setAttribute('opacity', 0); hideTip(); });
+}
+const roTrend = new ResizeObserver(() => drawTrend());
+roTrend.observe($('#trend'));
+
+/* ---------- table ---------- */
+function drawTable() {
+  const zip = inZip(), yrs = YR(), yr = yrs[S.yi];
+  $('#th-e').textContent = String(yr);
+  $('#table thead button[data-k="name"]').textContent = zip ? 'ZIP code' : 'County';
+  $('#table thead button[data-k="b"]').textContent = String(yrs[0]);
+  $('#tbltitle').textContent = zip ? `Every ZIP code in ${zCounty().name} County: ${measName()}, ${groupLabel()}` : `Every county: ${measName()}, ${groupLabel()}`;
+  const rf = zip ? zraw : raw;
+  const mk = (name, rec, id) => { const b = rf(rec, 0), e = rf(rec, S.yi); return {id, name, b, e, d: e - b, p: b ? (e - b) / b * 100 : NaN}; };
+  const rows = units().map(c => mk(c.name, c.rec, c.id));
+  rows.sort((a, b) => S.sort === 'name' ? S.dir * a.name.localeCompare(b.name) : S.dir * ((isFinite(a[S.sort]) ? a[S.sort] : -Infinity) - (isFinite(b[S.sort]) ? b[S.sort] : -Infinity)));
+  const cls = v => v > 0 ? 'pos' : v < 0 ? 'neg' : '';
+  const dfmt = v => isFinite(v) ? sign(Math.round(v)) + fmtM(v) : 'n/a';
+  const tr = r => `<tr${r.id === selId() ? ' class="on"' : ''}><td>${esc(r.name)}</td><td>${esc(fmtM(r.b))}</td><td>${esc(fmtM(r.e))}</td><td class="${cls(r.d)}">${esc(dfmt(r.d))}</td><td class="${cls(r.p)}">${esc(fmtP(r.p))}</td></tr>`;
+  $('#table tbody').innerHTML = rows.map(tr).join('');
+  const st = zip ? (ZAGG ? mk(`All ${zCounty().name} ZIPs`, ZAGG, 'agg') : null) : mk('Pennsylvania', D.state, 'pa');
+  $('#table tfoot').innerHTML = st ? `<tr><td>${esc(st.name)}</td><td>${esc(fmtM(st.b))}</td><td>${esc(fmtM(st.e))}</td><td>${esc(dfmt(st.d))}</td><td>${esc(fmtP(st.p))}</td></tr>` : '';
+  $$('#table th button').forEach(b => { if (b.dataset.k === S.sort) b.setAttribute('aria-sort', S.dir > 0 ? 'ascending' : 'descending'); else b.removeAttribute('aria-sort'); });
+}
+$('#table thead').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const k = b.dataset.k;
+  if (S.sort === k) S.dir *= -1; else { S.sort = k; S.dir = k === 'name' ? 1 : -1; }
+  drawTable(); snap();
+});
+
+/* ---------- header figures from the data ---------- */
+/* fixed-definition helpers for the narrative (independent of the controls) */
+const nG = (rec, g, i) => rawG(rec, g, i, 'n', false);
+const chg = (rec, g, m = 'n', real = false, i0 = 0, i1 = L) => (rawG(rec, g, i1, m, real) / rawG(rec, g, i0, m, real) - 1) * 100;
+const byCounty = fn => FEAT.map(c => ({c, n: c.name, v: fn(c.rec)})).filter(d => isFinite(d.v)).sort((a, b) => b.v - a.v);
+const named = (arr, f = fmtP) => list(arr.map(d => `${d.n} (${f(d.v)})`));
+const yoyTotals = () => d3.range(1, Y.length).map(i => ({y: Y[i], v: nG(D.state, TYPES, i) - nG(D.state, TYPES, i - 1)}));
+const signed = v => sign(v) + fi(Math.abs(Math.round(v)));
+
+function drawHeader() {
+  const st = D.state;
+  const tot0 = nG(st, TYPES, 0), totL = nG(st, TYPES, L);
+  const disDown = FEAT.filter(c => nG(c.rec, ['dis'], L) < nG(c.rec, ['dis'], 0)).length;
+  const figs = [
+    {b: fi(totL), s: `beneficiaries in December ${Y[L]}, ${fmtP(chg(st, TYPES))} since ${Y[0]}`},
+    {b: fmtP(chg(st, ['ret'])), s: 'retirement beneficiaries (retired workers and their families)'},
+    {b: fmtP(chg(st, ['dis'])), s: `disability beneficiaries, down in ${disDown === FEAT.length ? 'all ' + disDown : disDown + ' of ' + FEAT.length} counties`, hot: true},
+    {b: money(rawG(st, TYPES, L, 'a', false)), s: `paid each month, ${fmtP(chg(st, TYPES, 'a'))} since ${Y[0]}` + (realOK ? `; ${fmtP(chg(st, TYPES, 'a', true))} after removing COLAs` : '')}
+  ];
+  $('#figs').innerHTML = figs.map(f => `<div class="fig${f.hot ? ' hot' : ''}"><b>${esc(f.b)}</b><span>${esc(f.s)}</span></div>`).join('');
+  const growth = byCounty(r => chg(r, TYPES));
+  const big2 = yoyTotals().sort((a, b) => b.v - a.v).slice(0, 2).sort((a, b) => a.y - b.y);
+  $('#dek').textContent = `From December ${Y[0]} to December ${Y[L]}, Pennsylvania added ${fi(totL - tot0)} Social Security beneficiaries, and the pace is picking up: ${big2[0].y} and ${big2[1].y} were the two biggest years. Growth was fastest in ${list(growth.slice(0, 5).map(g => g.n))} counties; ${list(growth.slice(-2).reverse().map(g => g.n))} barely moved.`;
+}
+
+/* ---------- guided tour ---------- */
+const ALL = ['ret','surv','dis'];
+const TOUR = [
+  {id: 'overview', tab: 'Overview', title: 'Where Pennsylvania added beneficiaries',
+   set: {groups: ALL, measure: 'n', view: 'pct', real: false},
+   text: () => { const g = byCounty(r => chg(r, TYPES)); return `All benefit types together grew ${fmtP(chg(D.state, TYPES))} statewide since ${Y[0]}. ${named(g.slice(0, 3))} grew fastest. Press Play to watch it build year by year, or step through the chapters.`; }},
+  {id: 'retire', tab: 'Where retirees grew', title: 'Retirement grew in every county, fastest in the suburbs and the Poconos',
+   set: {groups: ['ret'], measure: 'n', view: 'pct', real: false},
+   text: () => { const g = byCounty(r => chg(r, ['ret'])), up = g.filter(d => d.v > 0).length;
+     return `Retirement beneficiaries rose in ${up === FEAT.length ? 'all ' + up : up + ' of ' + FEAT.length} counties, ${fmtP(chg(D.state, ['ret']))} statewide. The fastest growth: ${named(g.slice(0, 5))}. The slowest: ${named(g.slice(-2).reverse())}.`; }},
+  {id: 'surge', tab: 'The 2024–25 surge', title: 'Growth stalled in 2021, then hit decade highs',
+   set: {groups: ALL, measure: 'n', view: 'yoy', real: false},
+   text: () => { const t = yoyTotals(), lo = t.reduce((a, b) => b.v < a.v ? b : a), top = [...t].sort((a, b) => b.v - a.v).slice(0, 2).sort((a, b) => a.y - b.y);
+     const r = d3.range(1, Y.length).map(i => ({y: Y[i], v: nG(D.state, ['ret'], i) - nG(D.state, ['ret'], i - 1)})), rmax = r.reduce((a, b) => b.v > a.v ? b : a);
+     return `Net growth nearly stopped in ${lo.y} (${signed(lo.v)} statewide). Then it accelerated: ${top.map(d => `${d.y} (${signed(d.v)})`).join(' and ')} were the two biggest years in the data, and retirement added a record ${fi(rmax.v)} in ${rmax.y}. Those are the years the largest baby-boom birth cohorts reach full retirement age.`; }},
+  {id: 'disability', tab: "Disability's retreat", title: 'Disability rolls shrank in every county',
+   set: {groups: ['dis'], measure: 'n', view: 'pct', real: false},
+   text: () => { const g = byCounty(r => chg(r, ['dis'])), sh = i => (nG(D.state, ['dis'], i) / nG(D.state, TYPES, i) * 100).toFixed(1);
+     return `Disability beneficiaries fell ${Math.abs(chg(D.state, ['dis'])).toFixed(1)}% statewide. Their share of all beneficiaries dropped from ${sh(0)}% in ${Y[0]} to ${sh(L)}% in ${Y[L]}. The steepest declines were in ${named(g.slice(-3).reverse())}.`; }},
+  {id: 'gap', tab: 'The benefit gap',
+   title: () => { const g = byCounty(r => rawG(r, TYPES, L, 'avg', false)); return `A ${money(Math.round((g[0].v - g[g.length - 1].v) / 50) * 50)}-a-month gap between counties`; },
+   set: {groups: ALL, measure: 'avg', view: 'level', real: false},
+   text: () => { const g = byCounty(r => rawG(r, TYPES, L, 'avg', false)), hi = g[0], lo = g[g.length - 1];
+     return `The average monthly benefit in ${Y[L]} ran from ${money(lo.v)} in ${lo.n} to ${money(hi.v)} in ${hi.n}, a gap of ${money(hi.v - lo.v)} a month. Benefits are based on lifetime earnings and the mix of benefit types; the four highest averages are in ${list(g.slice(0, 4).map(d => d.n))}.`; }},
+  {id: 'real', tab: 'Real dollars', title: 'Benefits grew faster than cost-of-living increases',
+   set: {groups: ALL, measure: 'a', view: 'pct', real: true},
+   text: () => `Monthly benefits paid in Pennsylvania rose from ${money(rawG(D.state, TYPES, 0, 'a', false))} to ${money(rawG(D.state, TYPES, L, 'a', false))} (${fmtP(chg(D.state, TYPES, 'a'))}). COLAs account for ${((CIDX[L] - 1) * 100).toFixed(1)}% of that. With them removed, benefits still grew ${fmtP(chg(D.state, TYPES, 'a', true))}: more people collect, and the average benefit is up ${fmtP(chg(D.state, TYPES, 'avg', true))} even in 2015 dollars, as newer retirees with higher earnings records replace older ones.`}
+];
+function drawTabs() {
+  $('#tabs').innerHTML = TOUR.filter(t => t.id !== 'real' || realOK).map(t => `<button type="button" role="tab" id="t-${t.id}" data-ch="${t.id}" aria-selected="${S.ch === t.id}">${esc(t.tab)}</button>`).join('');
+  const t = TOUR.find(x => x.id === S.ch);
+  $('#story').classList.toggle('off', !t);
+  if (t) { $('#stitle').textContent = typeof t.title === 'function' ? t.title() : t.title; $('#stext').textContent = t.text(); }
+  const k = TOUR.findIndex(x => x.id === S.ch);
+  $('#prev').disabled = k <= 0;
+  $('#next').disabled = k >= TOUR.length - 1 || (TOUR[k + 1].id === 'real' && !realOK);
+  $('#next').textContent = k < 0 ? 'Back to the tour' : 'Next chapter';
+  if (k < 0) $('#next').disabled = false;
+}
+function chapter(id) {
+  const t = TOUR.find(x => x.id === id); if (!t) return;
+  stop();
+  if (S.zc) leaveZip(false);
+  Object.assign(S, t.set, {groups: [...t.set.groups], ch: id, yi: L});
+  S.sel = ranked()[0]?.c.id ?? S.sel;
+  render();
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-ch]'); if (b) chapter(b.dataset.ch); });
+$('#prev').addEventListener('click', () => { const k = TOUR.findIndex(x => x.id === S.ch); if (k > 0) chapter(TOUR[k - 1].id); });
+$('#next').addEventListener('click', () => { const k = TOUR.findIndex(x => x.id === S.ch); chapter(TOUR[k < 0 ? 0 : k + 1].id); });
+
+/* ---------- annual change bars ---------- */
+function drawBars() {
+  if (!D) return;
+  const P = pal(), svg = $('#bars'), w = svg.clientWidth || 600, h = 300, m = {t: 26, r: 6, b: 28, l: 48};
+  const rows = d3.range(1, Y.length).map(i => {
+    const parts = TYPES.map((g, k) => ({g, k, v: nG(D.state, [g], i) - nG(D.state, [g], i - 1)}));
+    let up = 0, dn = 0;
+    for (const p of parts) { if (p.v >= 0) { p.y0 = up; p.y1 = up += p.v; } else { p.y0 = dn; p.y1 = dn += p.v; } }
+    return {i, yr: Y[i], parts, up, dn, net: d3.sum(parts, p => p.v)};
+  });
+  const y = d3.scaleLinear([Math.min(0, d3.min(rows, r => r.dn)), Math.max(0, d3.max(rows, r => r.up))], [h - m.b, m.t]).nice();
+  const x = d3.scaleBand(rows.map(r => r.yr), [m.l, w - m.r]).padding(.3), bw = x.bandwidth();
+  const k = v => v === 0 ? '0' : sign(v) + Math.abs(v / 1000).toFixed(0) + 'k';
+  const wide = x.step() >= 46;
+  let out = y.ticks(5).map(t => `<line class="gl" x1="${m.l}" x2="${w - m.r}" y1="${y(t)}" y2="${y(t)}"/><text class="axis" x="${m.l - 8}" y="${y(t) + 4}" text-anchor="end" fill="var(--muted)" font-size="13">${k(t)}</text>`).join('');
+  for (const r of rows) {
+    const x0 = x(r.yr);
+    for (const p of r.parts) {
+      const top = y(Math.max(p.y0, p.y1)), ht = Math.max(0, Math.abs(y(p.y0) - y(p.y1)) - 2);
+      out += `<rect x="${x0}" y="${p.v >= 0 ? top : top + 2}" width="${bw}" height="${ht}" rx="2" fill="${P.mix[p.k]}"/>`;
+    }
+    out += `<line x1="${x0 - 4}" x2="${x0 + bw + 4}" y1="${y(r.net)}" y2="${y(r.net)}" stroke="var(--ink)" stroke-width="3"/>`;
+    if (wide) out += `<text x="${x0 + bw / 2}" y="${y(r.up) - 8}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${(r.net >= 0 ? '+' : '−') + (Math.abs(r.net) / 1000).toFixed(1)}k</text>`;
+    out += `<text x="${x0 + bw / 2}" y="${h - 8}" text-anchor="middle" font-size="13" fill="var(--muted)">${x.step() < 40 ? '’' + String(r.yr).slice(2) : r.yr}</text>`;
+    out += `<rect class="hb" data-i="${r.i}" x="${x0 - x.step() * x.paddingInner() / 2}" y="${m.t}" width="${x.step()}" height="${h - m.t - m.b}" fill="transparent"/>`;
+  }
+  out += `<line class="zero" x1="${m.l}" x2="${w - m.r}" y1="${y(0)}" y2="${y(0)}"/>`;
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svg.innerHTML = out;
+  svg.onpointermove = ev => {
+    const hb = ev.target.closest('.hb'); if (!hb) { hideTip(); return; }
+    const r = rows.find(z => z.i === +hb.dataset.i);
+    showTip(ev, `<b>${Y[r.i - 1]} → ${r.yr}</b><table>${r.parts.map(p => `<tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${P.mix[p.k]}"></span> ${G[p.g].label}</td><td>${signed(p.v)}</td></tr>`).join('')}<tr><td><b>Net change</b></td><td><b>${signed(r.net)}</b></td></tr></table>`);
+  };
+  svg.onpointerleave = hideTip;
+}
+const roBars = new ResizeObserver(() => drawBars());
+roBars.observe($('#bars'));
+
+/* ---------- women vs men, 65+ ---------- */
+const ratio = (rec, i) => (rawG(rec, ['w65'], i, 'avg', false) / rawG(rec, ['m65'], i, 'avg', false)) * 100;
+G.w65 = {label: 'Women 65+', f: ['w65']}; G.m65 = {label: 'Men 65+', f: ['m65']};
+function drawGender() {
+  if (!D) return;
+  const st = D.state, r0 = ratio(st, 0), rL = ratio(st, L);
+  const wN = nG(st, ['w65'], L), mN = nG(st, ['m65'], L), wA = rawG(st, ['w65'], L, 'avg', false), mA = rawG(st, ['m65'], L, 'avg', false);
+  const g = byCounty(r => ratio(r, L));
+  $('#gtitle').textContent = `Women 65 and older collect about ${Math.round(rL)} cents for every dollar men do`;
+  $('#gtext').textContent = `In December ${Y[L]}, ${fi(wN)} women and ${fi(mN)} men aged 65 or older received benefits. Women's average was ${money(wA)} a month, ${rL.toFixed(1)}% of men's ${money(mA)}, up from ${r0.toFixed(1)}% in ${Y[0]}. The number of men collecting grew faster (${fmtP(chg(st, ['m65']))} against ${fmtP(chg(st, ['w65']))}). The gap is narrowest in ${named(g.slice(0, 2), v => v.toFixed(1) + '%')} and widest in ${named(g.slice(-2).reverse(), v => v.toFixed(1) + '%')}.`;
+  $('#gfigs').innerHTML = [[money(wA), `women's average monthly benefit, ${Y[L]}`], [money(mA), `men's average monthly benefit, ${Y[L]}`]].map(f => `<div class="fig"><b>${esc(f[0])}</b><span>${esc(f[1])}</span></div>`).join('');
+
+  const P = pal(), svg = $('#strip'), w = svg.clientWidth || 600, rr = 6, m = {t: 40, r: 16, b: 30, l: 16};
+  const x = d3.scaleLinear(d3.extent([...g.map(d => d.v), r0]), [m.l, w - m.r]).nice();
+  // simple dodge: stack dots upward when they would overlap
+  const placed = [];
+  for (const d of [...g].sort((a, b) => a.v - b.v)) {
+    const cx = x(d.v); let row = 0;
+    while (placed.some(p => p.row === row && Math.abs(p.cx - cx) < rr * 2 + 1)) row++;
+    placed.push({d, cx, row});
+  }
+  const rows = d3.max(placed, p => p.row) + 1, h = m.t + rows * (rr * 2 + 2) + m.b, base = h - m.b - rr;
+  let out = x.ticks(5).map(t => `<line x1="${x(t)}" x2="${x(t)}" y1="${m.t - 8}" y2="${h - m.b}" stroke="var(--rule)"/><text x="${x(t)}" y="${h - 8}" text-anchor="middle" font-size="13" fill="var(--muted)">${t}%</text>`).join('');
+  for (const [v, lab, dash] of [[r0, `PA ${Y[0]}: ${r0.toFixed(1)}%`, true], [rL, `PA ${Y[L]}: ${rL.toFixed(1)}%`, false]]) {
+    out += `<line x1="${x(v)}" x2="${x(v)}" y1="${m.t - 22}" y2="${h - m.b}" stroke="var(--ink)" stroke-width="1.5"${dash ? ' stroke-dasharray="3 3"' : ''}/><text x="${x(v)}" y="${dash ? m.t - 26 : m.t - 26}" text-anchor="${dash ? 'end' : 'start'}" dx="${dash ? -4 : 4}" font-size="13" font-weight="700" fill="var(--ink)">${esc(lab)}</text>`;
+  }
+  for (const p of placed) {
+    const on = p.d.c.id === S.sel;
+    out += `<circle class="d" data-id="${esc(p.d.c.id)}" cx="${p.cx}" cy="${base - p.row * (rr * 2 + 2)}" r="${on ? rr + 2 : rr}" fill="${on ? P.accent : P.mix[0]}" stroke="var(--panel)" stroke-width="1.5"/>`;
+  }
+  const ext = [placed.reduce((a, b) => b.cx > a.cx ? b : a)];
+  for (const p of ext) out += `<text x="${p.cx}" y="${base - p.row * (rr * 2 + 2) - 12}" text-anchor="end" font-size="13" fill="var(--ink)">${esc(p.d.n)}</text>`;
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.setAttribute('height', h);
+  svg.innerHTML = out;
+  svg.onpointermove = ev => {
+    const c = ev.target.closest('.d'); if (!c) { hideTip(); return; }
+    const rec = D.counties[c.dataset.id];
+    showTip(ev, `<b>${esc(rec.name)} County</b><span class="v">${ratio(rec, L).toFixed(1)}%</span>Women ${esc(money(rawG(rec, ['w65'], L, 'avg', false)))} · Men ${esc(money(rawG(rec, ['m65'], L, 'avg', false)))} a month<br>${Y[0]}: ${ratio(rec, 0).toFixed(1)}%`);
+  };
+  svg.onpointerleave = hideTip;
+  svg.onclick = ev => { const c = ev.target.closest('.d'); if (c) { if (S.zc) leaveZip(); select(c.dataset.id); $('#map').scrollIntoView({behavior: reduced.matches ? 'auto' : 'smooth', block: 'center'}); } };
+}
+const roStrip = new ResizeObserver(() => drawGender());
+roStrip.observe($('#strip'));
+
+/* ---------- controls ---------- */
+function syncControls() {
+  for (const g of ['ret','surv','dis','a65']) $('#g-' + g).checked = S.groups.includes(g);
+  $('#measure').value = S.measure;
+  $('#real').checked = S.real && realOK;
+  $('#real').disabled = S.measure === 'n' || !realOK;
+  $('#v-' + S.view).checked = true;
+  const yrs = YR();
+  $('#year').min = Y[0]; $('#year').max = Y[L];
+  $('#year').value = yrs[S.yi];
+  $('#ticks').innerHTML = d3.range(Y[0], Y[L] + 1).map(yr => `<span class="${yrs.includes(yr) ? (yr === yrs[S.yi] ? 'on' : '') : 'na'}"${yrs.includes(yr) ? '' : ` title="${inZip() ? 'No ZIP data for this year yet' : 'No county data for this year'}"`}>’${String(yr).slice(2)}</span>`).join('');
+}
+$('#groups').addEventListener('change', e => {
+  const t = e.target, g = t.value;
+  if (g === 'a65' && t.checked) S.groups = ['a65'];
+  else if (g !== 'a65' && t.checked) S.groups = [...S.groups.filter(x => x !== 'a65'), g];
+  else S.groups = S.groups.filter(x => x !== g);
+  if (!S.groups.length) S.groups = [g];
+  S.groups.sort((a, b) => Object.keys(G).indexOf(a) - Object.keys(G).indexOf(b));
+  S.ch = null; render();
+});
+$('#measure').addEventListener('change', e => { S.measure = e.target.value; S.ch = null; render(); });
+$('#real').addEventListener('change', e => { S.real = e.target.checked; S.ch = null; render(); });
+$('#views').addEventListener('change', e => { S.view = e.target.value; S.ch = null; render(); });
+$('#year').addEventListener('input', e => {
+  stop();
+  const yrs = YR();
+  let yr = +e.target.value;
+  if (yr > yrs[yrs.length - 1]) yr = yrs[yrs.length - 1];
+  if (!yrs.includes(yr)) { yr = yr > yrs[S.yi] ? yrs.find(v => v > yr) : [...yrs].reverse().find(v => v < yr); yr ??= yrs[S.yi]; }
+  e.target.value = yr;
+  S.yi = yrs.indexOf(yr); render();
+});
+$('#play').addEventListener('click', () => {
+  if (timer) { stop(); return; }
+  const last = () => YR().length - 1;
+  if (S.yi >= last()) { S.yi = 0; render(); }
+  $('#play').setAttribute('aria-pressed', 'true');
+  $('#play').innerHTML = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z"/></svg><span>Pause</span>';
+  timer = setInterval(() => { if (S.yi >= last()) { stop(); return; } S.yi++; render(); if (S.yi >= last()) stop(); }, 1100);
+});
+function stop() {
+  if (timer) clearInterval(timer);
+  timer = null;
+  const yrs = YR();
+  $('#play').setAttribute('aria-pressed', 'false');
+  $('#play').innerHTML = `<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 1l11 6-11 6z"/></svg><span>Play ${yrs[0]}–${yrs[yrs.length - 1]}</span>`;
+}
+function select(id) { if (inZip()) S.zsel = id; else S.sel = id; drawMap(SC.sc); drawRank(); drawDetail(); drawTable(); drawGender(); snap(); }
+
+/* ---------- ZIP drill-down ---------- */
+async function drill(id) {
+  const c = FEAT.find(x => x.id === id); if (!c) return;
+  stop();
+  S.sel = id;
+  $('#zipstatus').textContent = `Loading ZIP codes for ${c.name} County…`;
+  let z = zcache[id];
+  if (!z) {
+    try { z = zcache[id] = await fetch(`data/zips/${id}.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+    catch (err) { $('#zipstatus').textContent = `Couldn't load the ZIP codes for ${c.name} County (${err.message}).`; return; }
+  }
+  $('#zipstatus').textContent = '';
+  ZY = z.years; ZL = ZY.length - 1;
+  ZFEAT = topojson.feature(z.topo, z.topo.objects.zips).features.map(f => ({f, id: f.id, name: f.id, rec: z.data[f.id] || null, home: f.properties.p === 1, c: path.centroid(f)}));
+  ZAGG = aggregate(ZFEAT.filter(u => u.home && u.rec).map(u => u.rec));
+  S.zc = id;
+  if (S.yi > ZL) S.yi = ZL;
+  S.zsel = ranked()[0]?.c.id ?? ZFEAT.find(u => u.home)?.id ?? null;
+  $('.explore').classList.add('zoomed');
+  zoomTo(c.f);
+  render();
+  stop();
+}
+function leaveZip(draw = true) {
+  S.zc = null; S.zsel = null; ZFEAT = []; ZAGG = null;
+  $('.explore').classList.remove('zoomed');
+  zoomTo(null);
+  if (draw) { stop(); render(); }
+}
+$('#back').addEventListener('click', () => leaveZip());
+$('#drill').addEventListener('click', () => { if (S.sel) drill(S.sel); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && S.zc) leaveZip(); });
+
+/* ---------- render ---------- */
+function render() {
+  SC = buildScale();
+  syncControls();
+  const zip = inZip();
+  $('#yr').textContent = YR()[S.yi];
+  $('#maptitle').textContent = zip ? `${viewTitle()} by ZIP code: ${zCounty().name} County` : `${viewTitle()}: ${groupLabel()}`;
+  $('#map').setAttribute('aria-label', zip ? `Map of ZIP codes in ${zCounty().name} County` : 'Choropleth map of Pennsylvania counties');
+  $('#hint').style.color = S.groups.includes('a65') ? 'var(--ink)' : '';
+  drawTabs(); drawMap(SC.sc); drawLegend(); drawRank(); drawDetail(); drawTrend(); drawBars(); drawGender(); drawTable();
+  snap();
+}
+const hot = window.claude?.hot;
+const snap = () => hot?.snapshot?.(() => ({groups: S.groups, measure: S.measure, view: S.view, real: S.real, yi: S.yi, sel: S.sel, sort: S.sort, dir: S.dir, ch: S.ch, zc: S.zc, zsel: S.zsel}));
+const saved = new Promise(r => hot?.ready ? hot.ready(r) : r(hot?.data ?? {}));
+
+darkMQ.addEventListener('change', () => D && render());
+new MutationObserver(() => D && render()).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+
+Promise.all([
+  fetch('data/oasdi-pa-counties.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+  fetch('data/pa-counties.topo.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+  saved
+]).then(([data, topo, prev]) => {
+  D = data; Y = D.years; L = Y.length - 1;
+  // cumulative COLA index relative to December of the first year
+  CIDX = [1];
+  for (let i = 1; i < Y.length; i++) { let f = CIDX[i - 1]; for (let yr = Y[i - 1] + 1; yr <= Y[i]; yr++) f *= 1 + (COLA[yr] ?? NaN) / 100; CIDX.push(f); }
+  realOK = CIDX.every(isFinite);
+  initMap(topo);
+  $('#status').remove();
+  S.yi = L;
+  // default selection: fastest-growing county overall
+  S.sel = ranked()[0].c.id;
+  prev = prev || {};
+  if (Array.isArray(prev.groups) && prev.groups.length && prev.groups.every(g => ['ret','surv','dis','a65'].includes(g))) S.groups = prev.groups;
+  if (prev.measure in MEAS) S.measure = prev.measure;
+  if (['pct','abs','yoy','level'].includes(prev.view)) S.view = prev.view;
+  if (typeof prev.real === 'boolean') S.real = prev.real;
+  if ('ch' in prev) S.ch = TOUR.some(t => t.id === prev.ch) ? prev.ch : null;
+  if (Number.isInteger(prev.yi) && prev.yi >= 0 && prev.yi < Y.length) S.yi = prev.yi;
+  if (prev.sel in D.counties) S.sel = prev.sel;
+  if (['name','b','e','d','p'].includes(prev.sort)) { S.sort = prev.sort; S.dir = prev.dir === 1 ? 1 : -1; }
+  stop();
+  drawHeader();
+  render();
+  // reopen a ZIP drill-down the viewer had open before a reload
+  if (prev.zc in D.counties) {
+    const yi = S.yi;
+    drill(prev.zc).then(() => {
+      if (!S.zc) return;
+      if (ZFEAT.some(u => u.id === prev.zsel)) S.zsel = prev.zsel;
+      S.yi = Math.min(yi, ZL);
+      render();
+    });
+  }
+}).catch(err => { $('#status').textContent = `Could not load the county data (${err.message}). If you opened this file directly from disk, serve the folder over http instead.`; });
+}
+</script>
+</body>
+</html>
